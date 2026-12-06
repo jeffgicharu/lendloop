@@ -4,9 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:convex": "convex dev",
     "build": "next build",
     "start": "next start",
+    "setup": "node scripts/setup.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "lint": "eslint"
+  },
+  "engines": {
+    "node": ">=20.9"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.12.0",
