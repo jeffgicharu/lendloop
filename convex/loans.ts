@@ -287,6 +287,30 @@ export const incoming = userQuery({
   },
 });
 
+/** Badge counts for the navigation: requests waiting on the caller, and overdue loans. */
+export const pendingCounts = userQuery({
+  args: {},
+  handler: async (ctx) => {
+    const today = todayIn();
+    const [incoming, borrowing] = await Promise.all([
+      ctx.db
+        .query("loans")
+        .withIndex("by_lender", (q) => q.eq("lenderId", ctx.viewer._id))
+        .filter((q) => q.or(q.eq(q.field("status"), "pending"), q.eq(q.field("status"), "approved")))
+        .collect(),
+      ctx.db
+        .query("loans")
+        .withIndex("by_borrower", (q) => q.eq("borrowerId", ctx.viewer._id))
+        .filter((q) => q.eq(q.field("status"), "approved"))
+        .collect(),
+    ]);
+    return {
+      incomingPending: incoming.filter((loan) => loan.status === "pending").length,
+      borrowingOverdue: borrowing.filter((loan) => loan.endDate < today).length,
+    };
+  },
+});
+
 /** Admin overview of every loan. Names only; admins don't need contact details. */
 export const all = adminQuery({
   args: {},

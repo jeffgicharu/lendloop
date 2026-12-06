@@ -1,26 +1,145 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * LendLoop: a workshop pegboard. Warm paper, ink type, forest green for
+ * anything you can act on, and a hang-tag orange used only as decoration.
+ * Every text/background pair below is at least 4.5:1.
+ */
+@theme {
+  --color-paper: #f5f1e8;
+  --color-paper-deep: #ece5d6;
+  --color-card: #fffdf8;
+  --color-ink: #1d1a15;
+  --color-ink-soft: #3b362d;
+  --color-muted: #6b6457;
+  --color-line: #ddd4c2;
+  --color-line-strong: #8c8372;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-forest: #1f5c45;
+  --color-forest-deep: #164634;
+  --color-forest-soft: #e2eee7;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-tag: #d9541e;
+  --color-tag-ink: #a3400f;
+  --color-tag-soft: #fbe6da;
+
+  --color-amber: #7a5000;
+  --color-amber-soft: #fbefd5;
+  --color-danger: #b42318;
+  --color-danger-soft: #fde8e6;
+  --color-slate: #2f4b7c;
+  --color-slate-soft: #e7edf7;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --shadow-tag: 0 1px 0 rgb(29 26 21 / 0.04), 0 8px 24px -12px rgb(29 26 21 / 0.18);
+  --shadow-tag-lift: 0 1px 0 rgb(29 26 21 / 0.04), 0 14px 32px -14px rgb(29 26 21 / 0.28);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tag);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-tag-soft);
+    color: var(--color-ink);
+  }
+
+  dialog::backdrop {
+    background: rgb(29 26 21 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@layer components {
+  /* Pegboard: the dotted backdrop behind the hero and empty states. */
+  .pegboard {
+    background-image: radial-gradient(rgb(29 26 21 / 0.14) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+    background-position: -11px -11px;
+  }
+
+  /* The punched hole in the corner of every tool tag. */
+  .tag-hole {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--color-paper);
+    box-shadow: inset 0 1px 2px rgb(29 26 21 / 0.35);
+    border: 1px solid var(--color-line);
+  }
+
+  /* Luggage-tag silhouette: chamfered top corners. Used on a 1px "border"
+     layer and the card inside it; shadows come from drop-shadow on a wrapper
+     because clip-path cuts off box-shadow. */
+  .tag-shape {
+    clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%, 0 22px);
+  }
+
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
