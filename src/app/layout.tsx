@@ -1,6 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import type { ReactNode } from "react";
 import { ConvexClientProvider } from "@/components/providers/ConvexClientProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
@@ -38,7 +39,7 @@ export const viewport: Viewport = {
   themeColor: "#f5f1e8",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-GB" className={`${display.variable} ${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
