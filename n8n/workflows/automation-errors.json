@@ -1,0 +1,69 @@
+{
+  "id": "lendloopErrorsWf",
+  "name": "LendLoop · Automation errors",
+  "active": true,
+  "nodes": [
+    {
+      "id": "e4a9c3d1-2b7f-4e6a-9d1c-0f1e2d3c4b01",
+      "name": "When a LendLoop workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 300],
+      "parameters": {},
+      "notes": "Set as the error workflow of the other LendLoop workflows. n8n runs it whenever one of their executions fails, including after node retries are exhausted."
+    },
+    {
+      "id": "e4a9c3d1-2b7f-4e6a-9d1c-0f1e2d3c4b02",
+      "name": "Summarise failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const execution = $json.execution ?? {};\nconst workflow = $json.workflow ?? {};\nconst message = execution.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error';\n\nconst lines = [\n  `Workflow: ${workflow.name ?? 'unknown'} (${workflow.id ?? 'n/a'})`,\n  `Execution: ${execution.id ?? 'n/a'} (${execution.mode ?? 'n/a'})`,\n  `Failed at node: ${execution.lastNodeExecuted ?? 'n/a'}`,\n  `Error: ${message}`,\n  execution.url ? `Open the execution: ${execution.url}` : null,\n  `Time: ${new Date().toISOString()}`,\n].filter(Boolean);\n\nreturn {\n  json: {\n    subject: `[LendLoop] ${workflow.name ?? 'A workflow'} failed: ${message.slice(0, 90)}`,\n    text: lines.join('\\n'),\n  },\n};"
+      }
+    },
+    {
+      "id": "e4a9c3d1-2b7f-4e6a-9d1c-0f1e2d3c4b03",
+      "name": "Alert ops",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [440, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "fromEmail": "={{ $env.NOTIFY_FROM_EMAIL }}",
+        "toEmail": "={{ $env.OPS_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "llSmtpOutbound01",
+          "name": "LendLoop · SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a LendLoop workflow fails": {
+      "main": [[{ "node": "Summarise failure", "type": "main", "index": 0 }]]
+    },
+    "Summarise failure": {
+      "main": [[{ "node": "Alert ops", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Nairobi",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "tags": []
+}

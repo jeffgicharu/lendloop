@@ -22,6 +22,7 @@ import type * as loans from "../loans.js";
 import type * as model_availability from "../model/availability.js";
 import type * as model_outbox from "../model/outbox.js";
 import type * as notifications from "../notifications.js";
+import type * as seed from "../seed.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   "model/availability": typeof model_availability;
   "model/outbox": typeof model_outbox;
   notifications: typeof notifications;
+  seed: typeof seed;
   tools: typeof tools;
   users: typeof users;
 }>;

@@ -1,0 +1,74 @@
+# Local automation stack for LendLoop:
+#   n8n       http://localhost:5678  workflows (request notifications, overdue reminders, error alerts)
+#   mailpit   http://localhost:8025  catches every email n8n sends, so nothing leaves your machine
+#
+# n8n-init runs once before n8n starts. It turns the secrets in n8n/.env into
+# encrypted n8n credentials and imports the workflows from n8n/workflows. The
+# long-running n8n container never receives those secrets in its environment.
+
+x-n8n-base: &n8n-base
+  image: docker.n8n.io/n8nio/n8n:3.4.4
+  volumes:
+    - n8n_data:/home/node/.n8n
+
+services:
+  n8n-init:
+    <<: *n8n-base
+    env_file:
+      - ./n8n/.env
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_LISTEN_ADDRESS: 127.0.0.1
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/init:/opt/lendloop/init:ro
+      - ./n8n/workflows:/opt/lendloop/workflows:ro
+    entrypoint: ["/bin/sh", "/opt/lendloop/init/import.sh"]
+    restart: "no"
+
+  n8n:
+    <<: *n8n-base
+    depends_on:
+      n8n-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5678:5678"
+    extra_hosts:
+      # Lets n8n reach a Convex backend running on the host (npx convex dev).
+      - "host.docker.internal:host-gateway"
+    environment:
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Africa/Nairobi}
+      TZ: ${GENERIC_TIMEZONE:-Africa/Nairobi}
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      N8N_WEBHOOK_URL: http://localhost:5678/
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false" # plain http on localhost; set to true behind TLS
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336" # hours: keep two weeks of executions
+      # Workflows read these three non-secret settings with $env. That is the
+      # only reason env access is on, and why no secret is passed in here.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      CONVEX_SITE_URL: ${CONVEX_SITE_URL:-http://host.docker.internal:3211}
+      NOTIFY_FROM_EMAIL: ${NOTIFY_FROM_EMAIL:-LendLoop <hello@lendloop.local>}
+      OPS_EMAIL: ${OPS_EMAIL:-ops@lendloop.local}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
